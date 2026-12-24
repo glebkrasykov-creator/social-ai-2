@@ -92,7 +92,7 @@ async function sendMessage(text){
  input.value='';
  status.textContent='Думаю...';
  try{
-  const response=await fetch(https://social-ai-server.glebkrasykov.workers.dev',{
+  const response=await fetch('https://social-ai-server.glebkrasykov.workers.dev',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({message:text})

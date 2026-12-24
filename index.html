@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914">
+<title>SOCIAL AI 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090914;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:650px;margin:auto;padding:25px 18px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;margin-bottom:30px}
+.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#8b5cf6,#2563eb);display:grid;place-items:center;font-size:24px}
+h1{font-size:21px;margin:0}
+small{color:#999}
+.status{margin-left:auto;color:#a78bfa;font-size:12px}
+.hero{text-align:center;margin:35px 0 25px}
+.hero h2{font-size:27px;margin:10px 0}
+.hero p{color:#999;font-size:14px}
+.orb{width:145px;height:145px;margin:25px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9a2ff,#7138d6 45%,#172a80 80%);box-shadow:0 0 55px #7138d677;display:grid;place-items:center;font-size:52px}
+button{border:0;color:white;cursor:pointer;font-size:15px}
+.mic{width:100%;padding:17px;border-radius:18px;background:linear-gradient(100deg,#7439dc,#315fe5);font-weight:700}
+.mic:disabled{opacity:.5}
+.panel{margin-top:25px;background:#151525;border:1px solid #292943;border-radius:18px;padding:16px}
+#messages{min-height:110px;max-height:300px;overflow:auto}
+.msg{padding:12px 14px;border-radius:14px;margin:9px 0;line-height:1.45;white-space:pre-wrap}
+.me{background:#30305a;margin-left:35px}
+.ai{background:#222238;margin-right:35px}
+form{display:flex;gap:8px;margin-top:12px}
+input{min-width:0;flex:1;background:#0d0d1b;color:white;border:1px solid #393951;border-radius:13px;padding:14px;font-size:16px}
+.send{background:#7545dc;border-radius:13px;padding:0 19px}
+.note{color:#888;font-size:12px;line-height:1.5;margin-top:18px}
+footer{margin-top:auto;padding-top:30px;text-align:center;color:#666;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">✦</div>
+<div><h1>SOCIAL AI 2.0</h1><small>Твой личный AI-помощник</small></div>
+<div class="status" id="status">Готов к работе</div>
+</header>
+
+<section class="hero">
+<div class="orb">🎙️</div>
+<h2>Давай поговорим</h2>
+<p>Нажми кнопку и скажи, что у тебя на уме.</p>
+</section>
+
+<button class="mic" id="mic">🎙️ Начать разговор</button>
+
+<section class="panel">
+<strong>💬 Наш разговор</strong>
+<div id="messages">
+<div class="msg ai">Привет! Я SOCIAL AI. Напиши мне или попробуй поговорить голосом.</div>
+</div>
+<form id="form">
+<input id="input" placeholder="Напиши сообщение..." autocomplete="off">
+<button class="send">➤</button>
+</form>
+</section>
+
+<p class="note">Голосовой ввод и озвучивание используют возможности браузера. Для полноценного AI-диалога потребуется подключить серверную модель. Интеграция ВКонтакте будет добавлена отдельно через официальный API.</p>
+<footer> SOCIAL AI 2.0 · Твой помощник</footer>
+</main>
+<script>
+const messages=document.getElementById('messages');
+const input=document.getElementById('input');
+const mic=document.getElementById('mic');
+const status=document.getElementById('status');
+
+function addMessage(text,type){
+ const div=document.createElement('div');
+ div.className='msg '+type;
+ div.textContent=text;
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+}
+function speak(text){
+ if(!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='ru-RU';
+ utterance.rate=1;
+ speechSynthesis.speak(utterance);
+}
+async function sendMessage(text){
+ text=text.trim();
+ if(!text)return;
+ addMessage(text,'me');
+ input.value='';
+ status.textContent='Думаю...';
+ try{
+  const response=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:text})
+  });
+  if(!response.ok)throw new Error('Сервер пока не подключён');
+  const data=await response.json();
+  const answer=data.reply||data.message||'Не удалось получить ответ.';
+  addMessage(answer,'ai');
+  speak(answer);
+  status.textContent='Готов к работе';
+ }catch(error){
+  const answer='Я услышал тебя! Но мой AI-сервер пока не подключён. Следующим шагом добавим настоящий интеллект.';
+  addMessage(answer,'ai');
+  status.textContent='Ожидаю подключения AI';
+ }
+}
+document.getElementById('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ sendMessage(input.value);
+});
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+ const recognition=new SpeechRecognition();
+ recognition.lang='ru-RU';
+ recognition.interimResults=false;
+ recognition.onstart=()=>{
+  status.textContent='Слушаю тебя...';
+  mic.textContent='🔴 Слушаю...';
+ };
+ recognition.onresult=e=>{
+  const text=e.results[0][0].transcript;
+  sendMessage(text);
+ };
+ recognition.onerror=()=>{
+  status.textContent='Не удалось распознать речь';
+ };
+ recognition.onend=()=>{
+  mic.textContent='🎙️ Начать разговор';
+  if(status.textContent==='Слушаю тебя...')status.textContent='Готов к работе';
+ };
+ mic.addEventListener('click',()=>{
+  try{recognition.start()}catch(e){}
+ });
+}else{
+ mic.textContent='Голосовой ввод недоступен в этом браузере';
+ mic.disabled=true;
+}
+</script>
+</body>
+</html>
